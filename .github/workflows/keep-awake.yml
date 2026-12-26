@@ -1,0 +1,32 @@
+name: Keep the backend awake
+
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: vinihellmann/telinha-app
+          ssh-key: ${{ secrets.SOURCE_KEY }}
+          persist-credentials: false
+      - name: Read something from the database
+        run: |
+          . ./.env
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 20 \
+            --header "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" \
+            --header 'content-type: application/json' \
+            --data '{"p_code":"visita"}' \
+            "$VITE_SUPABASE_URL/rest/v1/rpc/preview_invite"
+      - name: Keep this schedule enabled
+        run: gh workflow enable keep-awake.yml --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
