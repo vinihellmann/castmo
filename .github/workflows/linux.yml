@@ -1,0 +1,85 @@
+name: Linux app
+
+run-name: ${{ github.workflow }} ${{ inputs.commit }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit of the source to check
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: vinihellmann/telinha-app
+          ssh-key: ${{ secrets.SOURCE_KEY }}
+          persist-credentials: false
+          ref: ${{ inputs.commit }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: desktop
+      - run: npm run types
+        working-directory: desktop
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Build and install with the local site
+        working-directory: desktop
+        env:
+          TELINHA_SITE: http://127.0.0.1:4173/telinha/
+          TELINHA_ARGUMENTS: --remote-debugging-port=9333 --mute-audio --use-fake-device-for-media-stream
+        run: |
+          npm run pack -- -c.publish.url=http://127.0.0.1:4555
+          npm run pack -- --linux AppImage -c.extraMetadata.version=99.0.0 -c.publish.url=http://127.0.0.1:4555 -c.directories.output=next
+          sudo apt-get install -y ./out/telinha-linux.deb xvfb openbox wmctrl x11-apps pipewire pipewire-pulse wireplumber
+      - name: Test in a virtual screen with a virtual sound card
+        run: |
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/session"
+          mkdir -m 700 "$XDG_RUNTIME_DIR"
+          dbus-run-session -- xvfb-run -a -s '-screen 0 1280x800x24' bash e2e/linux/session.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: pictures
+          path: desktop/out/*.png
+
+  installer:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: vinihellmann/telinha-app
+          ssh-key: ${{ secrets.SOURCE_KEY }}
+          persist-credentials: false
+          ref: ${{ inputs.commit }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: desktop
+      - name: Build the published package
+        working-directory: desktop
+        run: npm run pack
+      - run: git rev-parse HEAD > desktop/out/source.txt
+        shell: bash
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: telinha-linux
+          path: |
+            desktop/out/telinha-linux.deb
+            desktop/out/telinha-linux.AppImage
+            desktop/out/stable-linux.yml
+            desktop/out/source.txt
