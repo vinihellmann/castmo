@@ -45,6 +45,7 @@ jobs:
           VITE_SELLER_DOCUMENT: ${{ secrets.SELLER_DOCUMENT }}
           VITE_SELLER_ADDRESS: ${{ secrets.SELLER_ADDRESS }}
           VITE_SELLER_EMAIL: ${{ secrets.SELLER_EMAIL }}
+          VITE_REFUND_WAIT_DATE: ${{ vars.REFUND_WAIT_DATE }}
         run: npm ci && npx vite build --config vite.site.config.js
       - name: Build the released app
         working-directory: app
