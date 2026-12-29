@@ -1,0 +1,67 @@
+name: Publish site
+
+on:
+  workflow_dispatch:
+  release:
+    types: [released]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-site
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: vinihellmann/telinha-app
+          ssh-key: ${{ secrets.SOURCE_KEY }}
+          ref: main
+          path: page
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: vinihellmann/telinha-app
+          ssh-key: ${{ secrets.SOURCE_KEY }}
+          ref: ${{ steps.release.outputs.tag }}
+          path: app
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Build the presentation page
+        working-directory: page
+        env:
+          VITE_SELLER_NAME: ${{ secrets.SELLER_NAME }}
+          VITE_SELLER_DOCUMENT: ${{ secrets.SELLER_DOCUMENT }}
+          VITE_SELLER_ADDRESS: ${{ secrets.SELLER_ADDRESS }}
+          VITE_SELLER_EMAIL: ${{ secrets.SELLER_EMAIL }}
+        run: npm ci && npx vite build --config vite.site.config.js
+      - name: Build the released app
+        working-directory: app
+        run: npm ci && npm run build
+      - run: |
+          mv app/dist page/dist-site/app
+          cp page/release/site/_headers page/dist-site/_headers
+          test -s page/dist-site/index.html
+          test -s page/dist-site/app/index.html
+      - name: Keep the previous files while old pages are cached
+        run: ./page/release/site/keep-previous.sh https://usetelinha.com.br page/dist-site
+      - name: Publish on Cloudflare
+        working-directory: page/release/site
+        run: |
+          npx --yes wrangler@4.177.0 deploy
+          npx --yes wrangler@4.177.0 deploy --config www/wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
