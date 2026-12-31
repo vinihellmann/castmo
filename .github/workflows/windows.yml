@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: vinihellmann/telinha-app
+          repository: vinihellmann/castmo-app
           ssh-key: ${{ secrets.SOURCE_KEY }}
           persist-credentials: false
           ref: ${{ inputs.commit }}
@@ -41,22 +41,34 @@ jobs:
       - name: Build and install with the local site
         working-directory: desktop
         env:
-          TELINHA_SITE: http://127.0.0.1:4173/telinha/
-          TELINHA_ARGUMENTS: --remote-debugging-port=9333 --mute-audio --use-fake-device-for-media-stream
+          GH_TOKEN: ${{ github.token }}
+          CASTMO_SITE: http://127.0.0.1:4173/app/
+          CASTMO_ARGUMENTS: --remote-debugging-port=9333 --mute-audio --use-fake-device-for-media-stream
         run: |
           npm run pack -- '-c.publish.url=http://127.0.0.1:4555'
           if ($LASTEXITCODE) { exit 1 }
           npm run pack -- '-c.publish.url=http://127.0.0.1:4555' '-c.extraMetadata.version=99.0.0' '-c.directories.output=next'
           if ($LASTEXITCODE) { exit 1 }
-          Start-Process out/telinha-windows.exe -ArgumentList '/S' -Wait
+          gh release download v0.10.2 --repo $env:GITHUB_REPOSITORY --pattern telinha-windows.exe
+          $startup = 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Run'
+          $choices = 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Explorer/StartupApproved/Run'
+          Start-Process ./telinha-windows.exe -ArgumentList '/S' -Wait
+          Set-ItemProperty $startup Telinha 'Telinha.exe --hidden'
+          if (-not (Test-Path $choices)) { New-Item $choices -Force | Out-Null }
+          New-ItemProperty $choices -Name Telinha -PropertyType Binary -Value ([byte[]](3,0,0,0,0,0,0,0,0,0,0,0)) -Force | Out-Null
+          Start-Process out/castmo-windows.exe -ArgumentList '/S' -Wait
+          if ((Get-ItemProperty $startup).Castmo) { throw 'The installer turned on a startup that the person had turned off' }
+          Start-Process ./telinha-windows.exe -ArgumentList '/S' -Wait
+          Set-ItemProperty $startup Telinha 'Telinha.exe --hidden'
+          Start-Process out/castmo-windows.exe -ArgumentList '/S' -Wait
       - run: npx playwright test --config playwright.windows.config.ts
       - name: Show what went wrong
         if: failure()
         run: |
-          Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'Telinha' } | Select-Object Name, CommandLine | Format-List
-          Get-ChildItem "$env:LOCALAPPDATA/Programs/Telinha" | Format-Table Name, Length
+          Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'Castmo' } | Select-Object Name, CommandLine | Format-List
+          Get-ChildItem "$env:LOCALAPPDATA/Programs/Castmo" | Format-Table Name, Length
           Get-ChildItem "$env:LOCALAPPDATA/*updater*" -Recurse | Format-Table FullName, Length
-          Get-ChildItem "$env:APPDATA/Telinha/update-attempt" -ErrorAction SilentlyContinue | Format-Table Name, Length
+          Get-ChildItem "$env:APPDATA/Castmo/update-attempt" -ErrorAction SilentlyContinue | Format-Table Name, Length
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $picture = New-Object System.Drawing.Bitmap $area.Width, $area.Height
@@ -73,7 +85,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: vinihellmann/telinha-app
+          repository: vinihellmann/castmo-app
           ssh-key: ${{ secrets.SOURCE_KEY }}
           persist-credentials: false
           ref: ${{ inputs.commit }}
@@ -90,8 +102,8 @@ jobs:
         shell: bash
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: telinha-windows
+          name: castmo-windows
           path: |
-            desktop/out/telinha-windows.exe
+            desktop/out/castmo-windows.exe
             desktop/out/stable.yml
             desktop/out/source.txt

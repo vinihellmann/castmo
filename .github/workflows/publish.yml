@@ -23,14 +23,14 @@ jobs:
         run: echo "tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: vinihellmann/telinha-app
+          repository: vinihellmann/castmo-app
           ssh-key: ${{ secrets.SOURCE_KEY }}
           ref: main
           path: page
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: vinihellmann/telinha-app
+          repository: vinihellmann/castmo-app
           ssh-key: ${{ secrets.SOURCE_KEY }}
           ref: ${{ steps.release.outputs.tag }}
           path: app
@@ -56,7 +56,7 @@ jobs:
           test -s page/dist-site/index.html
           test -s page/dist-site/app/index.html
       - name: Keep the previous files while old pages are cached
-        run: ./page/release/site/keep-previous.sh https://usetelinha.com.br page/dist-site
+        run: ./page/release/site/keep-previous.sh https://castmo.com.br page/dist-site
       - name: Publish on Cloudflare
         working-directory: page/release/site
         run: |

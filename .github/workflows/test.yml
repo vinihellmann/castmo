@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: vinihellmann/telinha-app
+          repository: vinihellmann/castmo-app
           ssh-key: ${{ secrets.SOURCE_KEY }}
           persist-credentials: false
           ref: ${{ inputs.commit }}
@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: vinihellmann/telinha-app
+          repository: vinihellmann/castmo-app
           ssh-key: ${{ secrets.SOURCE_KEY }}
           persist-credentials: false
           ref: ${{ inputs.commit }}
@@ -60,7 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: vinihellmann/telinha-app
+          repository: vinihellmann/castmo-app
           ssh-key: ${{ secrets.SOURCE_KEY }}
           persist-credentials: false
           ref: ${{ inputs.commit }}

@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: vinihellmann/telinha-app
+          repository: vinihellmann/castmo-app
           ssh-key: ${{ secrets.SOURCE_KEY }}
           persist-credentials: false
           ref: ${{ inputs.commit }}
@@ -39,12 +39,15 @@ jobs:
       - name: Build and install with the local site
         working-directory: desktop
         env:
-          TELINHA_SITE: http://127.0.0.1:4173/telinha/
-          TELINHA_ARGUMENTS: --remote-debugging-port=9333 --mute-audio --use-fake-device-for-media-stream
+          GH_TOKEN: ${{ github.token }}
+          CASTMO_SITE: http://127.0.0.1:4173/app/
+          CASTMO_ARGUMENTS: --remote-debugging-port=9333 --mute-audio --use-fake-device-for-media-stream
         run: |
           npm run pack -- -c.publish.url=http://127.0.0.1:4555
           npm run pack -- --linux AppImage -c.extraMetadata.version=99.0.0 -c.publish.url=http://127.0.0.1:4555 -c.directories.output=next
-          sudo apt-get install -y ./out/telinha-linux.deb xvfb openbox wmctrl x11-apps pipewire pipewire-pulse wireplumber
+          gh release download v0.10.2 --repo "$GITHUB_REPOSITORY" --pattern telinha-linux.deb
+          sudo apt-get install -y ./telinha-linux.deb
+          sudo apt-get install -y ./out/castmo-linux.deb xvfb openbox wmctrl x11-apps pipewire pipewire-pulse wireplumber
       - name: Test in a virtual screen with a virtual sound card
         run: |
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/session"
@@ -61,7 +64,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: vinihellmann/telinha-app
+          repository: vinihellmann/castmo-app
           ssh-key: ${{ secrets.SOURCE_KEY }}
           persist-credentials: false
           ref: ${{ inputs.commit }}
@@ -77,9 +80,9 @@ jobs:
         shell: bash
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: telinha-linux
+          name: castmo-linux
           path: |
-            desktop/out/telinha-linux.deb
-            desktop/out/telinha-linux.AppImage
+            desktop/out/castmo-linux.deb
+            desktop/out/castmo-linux.AppImage
             desktop/out/stable-linux.yml
             desktop/out/source.txt
