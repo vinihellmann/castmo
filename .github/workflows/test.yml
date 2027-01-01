@@ -34,6 +34,10 @@ jobs:
 
   browsers:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -53,10 +57,23 @@ jobs:
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink
       - run: npm run build
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.part }}/3
 
   backend:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tests:
+          - --project=payments --no-deps
+          - --project=app --shard=1/8
+          - --project=app --shard=2/8
+          - --project=app --shard=3/8
+          - --project=app --shard=4/8
+          - --project=app --shard=5/8
+          - --project=app --shard=6/8
+          - --project=app --shard=7/8
+          - --project=app --shard=8/8
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -78,5 +95,6 @@ jobs:
             sleep 20
           done
           exit 1
-      - run: npx -y supabase@3.8.0 test db
-      - run: npm run test:backend
+      - if: startsWith(matrix.tests, '--project=payments')
+        run: npx -y supabase@3.8.0 test db
+      - run: npm run test:backend -- ${{ matrix.tests }}
